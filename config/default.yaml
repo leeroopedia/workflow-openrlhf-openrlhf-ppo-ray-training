@@ -1,0 +1,96 @@
+# PPO Ray Training - Default Configuration
+# This config provides sensible defaults for a single-node 8-GPU setup.
+
+# Model paths (override these with your own models)
+pretrain: "OpenRLHF/Llama-3-8b-sft-mixture"
+reward_pretrain: "OpenRLHF/Llama-3-8b-rm-700k"
+critic_pretrain: null  # defaults to reward_pretrain if using GAE
+save_path: "./outputs/ppo_model"
+ckpt_path: "./ckpt/ppo_checkpoints"
+
+# Ray cluster configuration
+cluster:
+  actor_num_nodes: 1
+  actor_num_gpus_per_node: 8
+  ref_num_nodes: 1
+  ref_num_gpus_per_node: 8
+  reward_num_nodes: 1
+  reward_num_gpus_per_node: 8
+  critic_num_nodes: 1
+  critic_num_gpus_per_node: 8
+  colocate_actor_ref: false
+  colocate_critic_reward: false
+  colocate_all_models: false
+
+# vLLM inference engines
+vllm:
+  num_engines: 4
+  tensor_parallel_size: 1
+  gpu_memory_utilization: 0.95
+  enable_prefix_caching: false
+  enforce_eager: false
+  enable_sleep: false
+  sync_backend: "nccl"
+
+# Training hyperparameters
+training:
+  num_episodes: 1
+  max_epochs: 1
+  train_batch_size: 128
+  micro_train_batch_size: 4
+  rollout_batch_size: 1024
+  micro_rollout_batch_size: 8
+  actor_learning_rate: 5e-7
+  critic_learning_rate: 9e-6
+  lr_warmup_ratio: 0.03
+  lr_scheduler: "cosine_with_min_lr"
+  max_norm: 1.0
+  adam_betas: [0.9, 0.95]
+  weight_decay: 0.0
+
+# PPO algorithm parameters
+ppo:
+  eps_clip: 0.2
+  value_clip: 0.5
+  gamma: 1.0
+  lambd: 1.0
+  init_kl_coef: 0.01
+  kl_target: null
+  kl_estimator: "k1"
+  advantage_estimator: "gae"
+  normalize_reward: false
+  reward_clip_range: [-10, 10]
+  n_samples_per_prompt: 1
+  policy_loss_type: "ppo"
+
+# Generation parameters
+generation:
+  prompt_max_len: 1024
+  generate_max_len: 1024
+  temperature: 1.0
+  top_p: 1.0
+  max_samples: 100000
+
+# DeepSpeed configuration
+deepspeed:
+  zero_stage: 3
+  param_dtype: "bf16"
+  gradient_checkpointing: true
+  adam_offload: false
+  packing_samples: false
+
+# Dataset
+dataset:
+  prompt_data: "OpenRLHF/prompt-collection-v0.1"
+  input_key: "context_messages"
+  apply_chat_template: true
+  prompt_split: "train"
+
+# Logging
+logging:
+  use_wandb: null
+  wandb_project: "openrlhf_train_ppo"
+  use_tensorboard: null
+  logging_steps: 1
+  eval_steps: -1
+  save_steps: -1

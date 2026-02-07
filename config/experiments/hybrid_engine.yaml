@@ -1,0 +1,43 @@
+# Hybrid Engine Configuration
+# Colocates all models on the same GPUs for maximum memory efficiency.
+# Requires vLLM sleep mode and DeepSpeed sleep mode.
+
+pretrain: "OpenRLHF/Llama-3-8b-sft-mixture"
+reward_pretrain: "OpenRLHF/Llama-3-8b-rm-700k"
+save_path: "./outputs/ppo_hybrid"
+ckpt_path: "./ckpt/ppo_hybrid"
+
+cluster:
+  actor_num_nodes: 1
+  actor_num_gpus_per_node: 8
+  ref_num_nodes: 1
+  ref_num_gpus_per_node: 8
+  reward_num_nodes: 1
+  reward_num_gpus_per_node: 8
+  critic_num_nodes: 1
+  critic_num_gpus_per_node: 8
+  colocate_all_models: true
+
+vllm:
+  num_engines: 4
+  tensor_parallel_size: 2
+  gpu_memory_utilization: 0.5
+  enforce_eager: true
+  enable_sleep: true
+  sync_backend: "nccl"
+
+training:
+  train_batch_size: 128
+  rollout_batch_size: 1024
+  actor_learning_rate: 5e-7
+  critic_learning_rate: 9e-6
+
+deepspeed:
+  zero_stage: 3
+  gradient_checkpointing: true
+  packing_samples: true
+  deepspeed_enable_sleep: true
+
+generation:
+  prompt_max_len: 1024
+  generate_max_len: 1024
